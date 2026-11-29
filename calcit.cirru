@@ -143,7 +143,7 @@
                     keyed-element -1 $ div $ {}
                       :style $ {} $ :width 200
           :examples $ []
-          :schema $ quote $ Fn T (List Dynamic) (Map Tag respo.schema/CssValue) (-> respo.schema/Component) (:generics T) (:features :js-ffi)
+          :schema $ quote $ Fn T (List Dynamic) (Map Tag respo.schema/CssValue) (-> respo.schema/Component) (:generics T) (:features :js-ffi) (:open :reflect)
         'comp-literal $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-literal (x)
             if
@@ -184,7 +184,7 @@
                     :style $ {} $ :color (hsl 120 80 40)
                 true $ <> $ to-lispy-string x
           :examples $ []
-          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T)
+          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
         'comp-map-keys $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-map-keys (data selected on-pick)
             div
@@ -235,7 +235,7 @@
                 (set? x) (<> |Set style-folded)
                 true $ <> $ to-lispy-string x
           :examples $ []
-          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T)
+          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
         'comp-seq-keys $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-seq-keys (data selected on-pick)
             div ({})
@@ -332,6 +332,7 @@
           :schema $ quote $ Fn Dynamic (List Key)
             -> $ Option Dynamic
             :generics Key
+            :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |nested-edn)
             :code $ quote $ let
                 data $ {} $ :items ([] |one |two)
@@ -349,7 +350,7 @@
           :code $ quote $ defn literal? (x)
             or (nil? x) (bool? x) (number? x) (tag? x) (string? x) (symbol? x)
           :examples $ []
-          :schema $ quote $ Fn T (-> Bool) (:generics T)
+          :schema $ quote $ Fn T (-> Bool) (:generics T) (:open :reflect)
         'peek-in $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn peek-in (data path)
             if (empty? path) (Some data)
@@ -371,16 +372,25 @@
           :schema $ quote $ Fn Dynamic (List Key)
             -> $ Option Dynamic
             :generics Key
+            :open :reflect
         'selected-index $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn selected-index (selected)
             match selected
               (:none) None
               (:some key)
-                if (number? key) (Some key) None
+                match (try-decode-map-as key Number)
+                  (:ok n) (Some n)
+                  (:err _) None
           :examples $ []
           :schema $ quote $ Fn (Option T)
             -> $ Option Number
             :generics T
+          :tests $ [] $ %{} 'TestEntry (:name |keeps-only-numeric-keys)
+            :code $ quote $ do
+              assert= (Some 2)
+                selected-index $ Some 2
+              assert= None $ selected-index $ Some |name
+              assert= None $ selected-index None
         'style-clickable-item $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-clickable-item
             {} $ |&:hover $ {}
@@ -499,7 +509,7 @@
             println "|App started."
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:open :decode)
         'mount-target $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn mount-target ()
             .unwrap $ respo.ffi.browser/query-selector |.app
@@ -523,7 +533,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel previous) (render-app!)
                 reset! *reel $ reel.typed/refresh updater @*reel schema/store
@@ -600,7 +610,7 @@
                   (:some value) (Store :states states :data value :path path)
                   (:none) (Store :states states :data nil :path path)
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |distinguishes-ui-keys-from-edn-keys)
             :code $ quote $ let
                 states $ {}
