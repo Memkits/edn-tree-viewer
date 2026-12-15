@@ -495,6 +495,7 @@
               (reel.typed/Control control) (reel.typed/apply-control updater @*reel control)
               (edn-tree-viewer.schema/Op action)
                 reel.typed/record-op updater @*reel action (generate-id!) (host/now-ms)
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
@@ -508,7 +509,6 @@
                   .unwrap $ try-parse-cirru-edn-as raw $ Map Tag schema/DataValue
               (:none) &unit
             render-app!
-            add-watch! *reel :changes $ fn (reel previous) (render-app!)
             listen-devtools! |a on-control!
             browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             browser/add-event-listener! |message $ fn (event)
@@ -548,9 +548,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel previous) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ reel.typed/refresh updater @*reel schema/store
+                render-app!
                 println |Reloaded
                 (js-cast hud! (Fn String String (-> Unit) (:features :js-ffi)))
                   , |ok~ |Ok
