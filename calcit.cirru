@@ -713,10 +713,10 @@
                     :path $ :path updated
                   recovered $ schema/read-store $ .unwrap
                     try-parse-cirru-edn-as (format-cirru-edn saved) (Map Tag edn-tree-viewer.schema/DataValue)
-                assert= (Result :ok |yes)
-                  get-in (:states recovered) ([] :viewer |child 2 :data true)
-                assert= (Result :ok |no)
-                  get-in (:states recovered) ([] :viewer |child 2 :data false)
+                assert= (Some |yes)
+                  edn-tree-viewer.core/get-by-keys (:states recovered) ([] :viewer |child 2 :data true)
+                assert= (Some |no)
+                  edn-tree-viewer.core/get-by-keys (:states recovered) ([] :viewer |child 2 :data false)
                 assert= (:data initial) (:data recovered)
               :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
