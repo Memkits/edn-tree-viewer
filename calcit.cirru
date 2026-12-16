@@ -15,11 +15,14 @@
             let
                 store $ :store reel
                 states $ :states store
-                edit-plugin $ use-prompt (>> states :edit)
+                edit-plugin $ use-prompt-with (>> states :edit)
                   {} (:text "|Edit data") (:multiline? true)
                     :initial $ format-cirru-edn $ :data store
                     :input-style $ {} (:font-family ui/font-code) (:min-height |50vh) (:font-size 12) (:white-space :pre)
                     :card-style $ {} $ :max-width |66vw
+                  fn (cursor payload)
+                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
+                    schema/Op :states cursor payload
               div
                 {}
                   :class-name $ str-spaced css/preset css/global css/column css/fullscreen
@@ -55,7 +58,7 @@
             edn-tree-viewer.config :refer $ dev?
             edn-tree-viewer.core :refer $ comp-edn-tree-viewer
             edn-tree-viewer.schema :as schema
-            respo-alerts.core :refer $ use-prompt
+            respo-alerts.core :refer $ use-prompt-with
     'edn-tree-viewer.config $ %{} 'FileEntry
       :defs $ {}
         'cdn? $ %{} 'CodeEntry (:doc |)
