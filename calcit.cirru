@@ -21,7 +21,7 @@
                     :input-style $ {} (:font-family ui/font-code) (:min-height |50vh) (:font-size 12) (:white-space :pre)
                     :card-style $ {} $ :max-width |66vw
                   fn (cursor payload)
-                    hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
+                    fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
                     schema/Op :states cursor payload
               div
                 {}
@@ -31,11 +31,11 @@
                   {} $ :style $ {} (:padding |8px)
                   button $ {} (:class-name css/button-primary) (:inner-text "|Set Data")
                     :on-click $ fn (event dispatch!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       edit-plugin .show dispatch! $ fn (result)
-                        hint-fn $ Fn String $ -> Unit
+                        fn-type $ Fn String $ -> Unit
                         on-op $ schema/Op :update-data $ .unwrap (try-parse-cirru-edn-as result schema/DataValue)
                       , &unit
                   respo.comp.space/space-y 0
@@ -98,7 +98,7 @@
                     {}
                       :class-name $ str-spaced style-clickable-item style-path-seg
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                         d! $ Op :path $ take path (inc idx)
@@ -117,7 +117,7 @@
                               (Map m)
                                 respo.schema/RenderNode :component $ comp-map-keys m (nth path idx)
                                   fn (result d!)
-                                    hint-fn $ Fn edn-tree-viewer.schema/DataValue
+                                    fn-type $ Fn edn-tree-viewer.schema/DataValue
                                       Fn Op $ -> Unit
                                       -> Unit
                                     d! $ Op :path $ -> (take path idx) (&list:append result)
@@ -125,7 +125,7 @@
                                 respo.schema/RenderNode :component $ comp-vector-keys items
                                   selected-index $ nth path idx
                                   fn (result d!)
-                                    hint-fn $ Fn Number
+                                    fn-type $ Fn Number
                                       Fn Op $ -> Unit
                                       -> Unit
                                     d! $ Op :path $ -> (take path idx) (&list:append result)
@@ -217,7 +217,7 @@
                           {}
                         :class-name $ str-spaced style-clickable-item style-pair
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           on-pick k d!
@@ -264,7 +264,7 @@
                   keyed-element idx $ div
                     {}
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                         on-pick idx d!
@@ -316,7 +316,7 @@
                         {} (:cursor :pointer) (:padding "|2px 8px")
                       :class-name style-clickable-item
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn Op $ -> Unit
                           -> Unit
                         on-pick idx d!
@@ -566,10 +566,10 @@
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
               fn () $ comp-container @*reel on-control! $ fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
               fn (raw)
-                hint-fn $ Fn *dispatch-op $ -> Unit
+                fn-type $ Fn *dispatch-op $ -> Unit
                 dispatch! $ schema/resolve-op raw
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
