@@ -2,6 +2,8 @@
 
 浏览任意 EDN 树数据。库入口 `edn-tree-viewer.core/comp-edn-tree-viewer` 保持原 data / path / styles 参数。
 
+在线浏览 `calcit.cirru` 源码：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/edn-tree-viewer" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>。
+
 ## 使用者影响
 
 升级到正式 **Calcit / @calcit/procs 0.62.0-rc.1** 后，请重新安装依赖、编译并刷新页面。`Set Data`、`edn-tree-viewer` Map 存档、`:tab-echo` 消息和页面 HUD 继续使用原有合同。恢复存档成功后才注册离页保存。 Respo 派发槽绑定具名 Op，旧弹窗状态继续由入口解码。 路径查找函数 `get-by-keys` 和 `peek-in` 现在返回 `Option`，调用方可区分缺失路径与实际的 `nil` 值。

@@ -3,8 +3,8 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |edn-tree-viewer
   :entries $ {} $ :default
-    {} (:init-fn 'edn-tree-viewer.main/main!) (:mode :js) (:reload-fn 'edn-tree-viewer.main/reload!) (:target :browser)
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |alerts.calcit/ |js-ffi/
+    {} (:init-fn 'edn-tree-viewer.main/main!) (:reload-fn 'edn-tree-viewer.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'edn-tree-viewer.schema/Op
   :files $ {}
     'edn-tree-viewer.comp.container $ %{} 'FileEntry
@@ -533,7 +533,7 @@
                 fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
               fn (raw)
-                fn-type $ Fn *dispatch-op $ -> Unit
+                fn-type $ Fn *dispatch-op (-> Unit) (:features :io :state)
                 dispatch! $ schema/resolve-op raw
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'snippets $ %{} 'CodeEntry
