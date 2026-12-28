@@ -13,15 +13,14 @@
           :code $ quote $ defcomp comp-container (reel on-control on-op)
             let
                 store $ :store reel
-                states $ :states store
-                edit-plugin $ use-prompt-with (>> states :edit)
+                states $ bind-states-value-op (:states store)
+                  fn (cursor payload)
+                    schema/Op :states cursor $ decode-map-as payload schema/DataValue
+                edit-plugin $ use-prompt (>> states :edit)
                   {} (:text "|Edit data") (:multiline? true)
                     :initial $ format-cirru-edn $ :data store
                     :input-style $ {} (:font-family ui/font-code) (:min-height |50vh) (:font-size 12) (:white-space :pre)
                     :card-style $ {} $ :max-width |66vw
-                  fn (cursor payload)
-                    fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> schema/Op)
-                    schema/Op :states cursor payload
               div
                 {}
                   :class-name $ str-spaced css/preset css/global css/column css/fullscreen
@@ -40,7 +39,7 @@
                   respo.comp.space/space-y 0
                 comp-edn-tree-viewer (:data store) (:path store)
                   {} $ :border $ str "|1px solid " (ui/hsl 0 0 90)
-                edit-plugin .render
+                edit-plugin .ui
                 if dev?
                   Some $ reel.comp.reel/comp-typed-reel (>> states :reel) reel ({}) on-control
                   , None
@@ -55,7 +54,8 @@
           edn-tree-viewer.config :refer $ dev?
           edn-tree-viewer.core :refer $ comp-edn-tree-viewer
           edn-tree-viewer.schema :as schema
-          respo-alerts.core :refer $ use-prompt-with
+          respo-alerts.core :refer $ use-prompt
+          respo.hooks :refer $ bind-states-value-op
     'edn-tree-viewer.config $ %{} 'FileEntry
       :defs $ {}
         'cdn? $ %{} 'CodeEntry
@@ -336,7 +336,7 @@
           :tests $ [] $ %{} 'TestEntry (:name |nested-edn)
             :code $ quote $ let
                 data $ {} $ :items ([] |one |two)
-                path $ [] :items 1
+                path $ [] (assert-type :items edn-tree-viewer.schema/DataValue) (assert-type 1 edn-tree-viewer.schema/DataValue)
               assert= (Some |two) (get-by-keys data path)
               assert= (Some |two) (peek-in data path)
               assert= (Some |e)
@@ -638,7 +638,7 @@
             %{} 'TestEntry (:name |data-path-storage)
               :code $ quote $ let
                   data $ {} $ :items ([] |one |two)
-                  path $ [] :items 1
+                  path $ [] (assert-type :items schema/DataValue) (assert-type 1 schema/DataValue)
                   loaded $ updater schema/store (schema/Op :update-data data) |fixture 0
                   selected $ updater loaded (schema/Op :path path) |fixture 0
                   legacy $ {}
