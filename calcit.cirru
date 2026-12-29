@@ -34,7 +34,10 @@
                         -> Unit
                       edit-plugin .show dispatch! $ fn (result)
                         fn-type $ Fn String $ -> Unit
-                        on-op $ schema/Op :update-data $ .unwrap (try-parse-cirru-edn-as result schema/DataValue)
+                        match (try-parse-cirru-edn-as result schema/DataValue)
+                          (:ok v)
+                            on-op $ schema/Op :update-data v
+                          (:err _) &unit
                       , &unit
                   respo.comp.space/space-y 0
                 comp-edn-tree-viewer (:data store) (:path store)
@@ -152,43 +155,45 @@
           :schema $ quote $ Fn edn-tree-viewer.schema/DataValue (List edn-tree-viewer.schema/DataValue) (Map Tag respo.schema/CssValue) (-> respo.schema/Component) (:features :js-ffi)
         'comp-literal $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-literal (x)
-            if
-              and (literal? x)
-                not $ nil? x
-              match (decode-map-as x edn-tree-viewer.core/Scalar)
-                (String x)
-                  div
-                    {} (:class-name css/font-code)
-                      :style $ {} (:display :inline-block)
-                        :color $ hsl 170 80 60
-                    comp-string-preview x
-                (Bool x)
-                  span $ {}
-                    :inner-text $ str x
-                    :class-name css/font-code
-                    :style $ {} $ :color (hsl 240 90 50)
-                (Number x)
-                  span $ {}
-                    :inner-text $ str x
-                    :class-name css/font-code
-                    :style $ {} $ :color (hsl 0 80 50)
-                (Tag x)
-                  span $ {}
-                    :inner-text $ str x
-                    :class-name css/font-code
-                    :style $ {} $ :color (hsl 200 80 70)
-                (Symbol x)
-                  span $ {}
-                    :inner-text $ str x
-                    :class-name css/font-code
-                    :style $ {} $ :color (hsl 300 80 70)
-              cond
-                  set? x
-                  span $ {}
-                    :inner-text $ to-lispy-string x
-                    :class-name css/font-code
-                    :style $ {} $ :color (hsl 120 80 40)
-                true $ <> $ to-lispy-string x
+            match (try-decode-map-as x edn-tree-viewer.core/Scalar)
+              (:ok s)
+                match s
+                  (String s)
+                    div
+                      {} (:class-name css/font-code)
+                        :style $ {} (:display :inline-block)
+                          :color $ hsl 170 80 60
+                      comp-string-preview s
+                  (Bool s)
+                    span $ {}
+                      :inner-text $ str s
+                      :class-name css/font-code
+                      :style $ {} $ :color (hsl 240 90 50)
+                  (Number s)
+                    span $ {}
+                      :inner-text $ str s
+                      :class-name css/font-code
+                      :style $ {} $ :color (hsl 0 80 50)
+                  (Tag s)
+                    span $ {}
+                      :inner-text $ str s
+                      :class-name css/font-code
+                      :style $ {} $ :color (hsl 200 80 70)
+                  (Symbol s)
+                    span $ {}
+                      :inner-text $ str s
+                      :class-name css/font-code
+                      :style $ {} $ :color (hsl 300 80 70)
+              (:err _)
+                match
+                  try-decode-map-as x $ Set edn-tree-viewer.schema/DataValue
+                  (:ok _xs)
+                    span $ {}
+                      :inner-text $ to-lispy-string x
+                      :class-name css/font-code
+                      :style $ {} $ :color (hsl 120 80 40)
+                  (:err _)
+                    <> $ to-lispy-string x
           :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
         'comp-map-keys $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-map-keys (data selected on-pick)
@@ -225,22 +230,34 @@
           :code $ quote $ defcomp comp-preview (x)
             span
               {} $ :class-name $ str-spaced css/font-code style-preview
-              cond
-                  string? x
-                  respo.schema/RenderNode :component $ comp-string-preview x
-                (literal? x)
-                  respo.schema/RenderNode :component $ comp-literal x
-                (map? x)
-                  respo.schema/RenderNode :element $ <> |Map style-folded
-                (list? x)
-                  respo.schema/RenderNode :element $ if
-                    and (every? x literal?)
-                      <= (.len x) 5
-                    <> $ trim $ format-cirru-edn x
-                    <> |List style-folded
-                (set? x)
-                  respo.schema/RenderNode :element $ <> |Set style-folded
-                true $ respo.schema/RenderNode :element $ <> (to-lispy-string x)
+              match (try-decode-map-as x String)
+                (:ok s)
+                  respo.schema/RenderNode :component $ comp-string-preview s
+                (:err _)
+                  match (try-decode-map-as x edn-tree-viewer.core/Scalar)
+                    (:ok _s)
+                      respo.schema/RenderNode :component $ comp-literal x
+                    (:err _)
+                      match
+                        try-decode-map-as x $ Map edn-tree-viewer.schema/DataValue edn-tree-viewer.schema/DataValue
+                        (:ok _m)
+                          respo.schema/RenderNode :element $ <> |Map style-folded
+                        (:err _)
+                          match
+                            try-decode-map-as x $ List edn-tree-viewer.schema/DataValue
+                            (:ok xs)
+                              respo.schema/RenderNode :element $ if
+                                and (every? xs literal?)
+                                  <= (.len xs) 5
+                                <> $ trim $ format-cirru-edn xs
+                                <> |List style-folded
+                            (:err _)
+                              match
+                                try-decode-map-as x $ Set edn-tree-viewer.schema/DataValue
+                                (:ok _s)
+                                  respo.schema/RenderNode :element $ <> |Set style-folded
+                                (:err _)
+                                  respo.schema/RenderNode :element $ <> $ to-lispy-string x
           :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
         'comp-seq-keys $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-seq-keys (data selected on-pick)
@@ -317,20 +334,21 @@
             :generics V
         'get-by-keys $ %{} 'CodeEntry
           :code $ quote $ defn get-by-keys (data path)
-            if (empty? path) (Some data)
-              let
-                  key $ .unwrap $ first path
-                  next $ match data
-                    (Map m) (get m key)
-                    (List items)
-                      match key
-                        (Number idx) (nth items idx)
-                        _ None
-                    _ None
-                match next
-                  (:some value)
-                    recur value $ rest path
-                  (:none) None
+            match (first path)
+              (:none) (Some data)
+              (:some key)
+                let
+                    next $ match data
+                      (Map m) (get m key)
+                      (List items)
+                        match key
+                          (Number idx) (nth items idx)
+                          _ None
+                      _ None
+                  match next
+                    (:some value)
+                      recur value $ rest path
+                    (:none) None
           :schema $ quote $ Fn edn-tree-viewer.schema/DataValue (List edn-tree-viewer.schema/DataValue)
             -> $ Option edn-tree-viewer.schema/DataValue
           :tests $ [] $ %{} 'TestEntry (:name |nested-edn)
@@ -348,28 +366,31 @@
                   [] :value
         'literal? $ %{} 'CodeEntry
           :code $ quote $ defn literal? (x)
-            or (nil? x) (bool? x) (number? x) (tag? x) (string? x) (symbol? x)
+            match (try-decode-map-as x edn-tree-viewer.core/Scalar)
+              (:ok _) true
+              (:err _) false
           :schema $ quote $ Fn T (-> Bool) (:generics T) (:open :reflect)
         'peek-in $ %{} 'CodeEntry
           :code $ quote $ defn peek-in (data path)
-            if (empty? path) (Some data)
-              let
-                  key $ .unwrap $ first path
-                  next $ match data
-                    (Map m) (get m key)
-                    (List items)
-                      match key
-                        (Number idx) (nth items idx)
-                        _ None
-                    (String s)
-                      match key
-                        (Number idx) (nth s idx)
-                        _ None
-                    _ None
-                match next
-                  (:some value)
-                    recur value $ rest path
-                  (:none) None
+            match (first path)
+              (:none) (Some data)
+              (:some key)
+                let
+                    next $ match data
+                      (Map m) (get m key)
+                      (List items)
+                        match key
+                          (Number idx) (nth items idx)
+                          _ None
+                      (String s)
+                        match key
+                          (Number idx) (nth s idx)
+                          _ None
+                      _ None
+                  match next
+                    (:some value)
+                      recur value $ rest path
+                    (:none) None
           :schema $ quote $ Fn edn-tree-viewer.schema/DataValue (List edn-tree-viewer.schema/DataValue)
             -> $ Option edn-tree-viewer.schema/DataValue
         'selected-index $ %{} 'CodeEntry
@@ -475,10 +496,13 @@
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             match
-              browser/storage-get $ .unwrap $ get config/site :storage-key
+              browser/storage-get $ .unwrap-or (get config/site :storage-key) |edn-tree-viewer
               (:some raw)
-                dispatch! $ schema/Op :hydrate-storage $ schema/read-store
-                  .unwrap $ try-parse-cirru-edn-as raw $ Map Tag schema/DataValue
+                match
+                  try-parse-cirru-edn-as raw $ Map Tag schema/DataValue
+                  (:ok parsed)
+                    dispatch! $ schema/Op :hydrate-storage $ schema/read-store parsed
+                  (:err _) &unit
               (:none) &unit
             render-app!
             listen-devtools! |a on-control!
@@ -497,7 +521,9 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state) (:open :decode)
         'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
-            .unwrap $ respo.ffi.browser/query-selector |.app
+            match (respo.ffi.browser/query-selector |.app)
+              (:some el) el
+              (:none) (raise "|Missing .app mount target")
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
         'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch! control)
@@ -507,7 +533,7 @@
             let
                 store $ :store @*reel
               browser/storage-set!
-                .unwrap $ get config/site :storage-key
+                .unwrap-or (get config/site :storage-key) |edn-tree-viewer
                 format-cirru-edn $ {}
                   :states $ :states store
                   :data $ :data store
@@ -583,12 +609,16 @@
               (:err _)
                 let
                     legacy $ decode-map-as data $ Map Tag edn-tree-viewer.schema/DataValue
-                    states $ decode-map-as
-                      .unwrap $ get legacy :states
-                      Map respo.schema/CoordKey edn-tree-viewer.schema/DataValue
-                    path $ decode-map-as
-                      .unwrap $ get legacy :path
-                      List edn-tree-viewer.schema/DataValue
+                    states $ match (get legacy :states)
+                      (:some v)
+                        decode-map-as v $ Map respo.schema/CoordKey edn-tree-viewer.schema/DataValue
+                      (:none)
+                        assert-type ({}) (Map respo.schema/CoordKey DataValue)
+                    path $ match (get legacy :path)
+                      (:some v)
+                        decode-map-as v $ List edn-tree-viewer.schema/DataValue
+                      (:none)
+                        assert-type ([]) (List DataValue)
                   match (get legacy :data)
                     (:some value) (Store :states states :data value :path path)
                     (:none) (Store :states states :data None :path path)
