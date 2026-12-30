@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
@@ -65,7 +65,7 @@ jobs:
         run: yarn build
       - name: Upload and verify frontend assets on COS
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: worktools/cos-upload-action@v1.2.0
+        uses: worktools/cos-upload-action@v1.3.0
         with:
           source-dir: dist
           bucket: ${{ secrets.COS_BUCKET }}
