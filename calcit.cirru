@@ -152,7 +152,7 @@
                           (:none) |
                     keyed-element -1 $ div $ {}
                       :style $ {} $ :width 200
-          :schema $ quote $ Fn edn-tree-viewer.schema/DataValue (List edn-tree-viewer.schema/DataValue) (Map Tag respo.schema/CssValue) (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn edn-tree-viewer.schema/DataValue (List edn-tree-viewer.schema/DataValue) (Map Tag respo.schema/CssValue) (-> respo.schema/Component) (:features :io :js-ffi :state)
         'comp-literal $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-literal (x)
             match (try-decode-map-as x edn-tree-viewer.core/Scalar)
@@ -194,7 +194,7 @@
                       :style $ {} $ :color (hsl 120 80 40)
                   (:err _)
                     <> $ to-lispy-string x
-          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
+          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:features :io :state) (:open :reflect)
         'comp-map-keys $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-map-keys (data selected on-pick)
             div
@@ -226,6 +226,7 @@
               -> Unit
             -> respo.schema/Component
             :generics K V
+            :features :io :state
         'comp-preview $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-preview (x)
             span
@@ -258,7 +259,7 @@
                                   respo.schema/RenderNode :element $ <> |Set style-folded
                                 (:err _)
                                   respo.schema/RenderNode :element $ <> $ to-lispy-string x
-          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:open :reflect)
+          :schema $ quote $ Fn T (-> respo.schema/Component) (:generics T) (:features :io :state) (:open :reflect)
         'comp-seq-keys $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-seq-keys (data selected on-pick)
             div ({})
@@ -289,18 +290,19 @@
               -> Unit
             -> respo.schema/Component
             :generics V
+            :features :io :state
         'comp-string-preview $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-string-preview (t)
             div
               {} $ :style $ {} (:display :inline-block) (:max-width |50vw) (:vertical-align :top)
               <> t
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'comp-title $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-title (x)
             div
               {} $ :class-name $ str-spaced css/font-fancy style-title
               <> x
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'comp-vector-keys $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-vector-keys (data selected on-pick)
             div ({})
@@ -332,6 +334,7 @@
               -> Unit
             -> respo.schema/Component
             :generics V
+            :features :io :state
         'get-by-keys $ %{} 'CodeEntry
           :code $ quote $ defn get-by-keys (data path)
             match (first path)
